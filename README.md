@@ -83,13 +83,12 @@ docker compose \
   poetry run python manage.py test
 ```
 
-Run the pre-commit checks:
+Run the pre-commit checks from the repository root on your host. The web
+image installs only runtime dependencies. With Poetry 1.7.1 installed, run:
 
 ```bash
-docker compose \
-  -f docker-compose.dev.yml \
-  exec web \
-  poetry run pre-commit run --all-files
+poetry install --only dev --no-root
+poetry run pre-commit run --all-files
 ```
 
 The versioned `poetry.lock` makes clean local and CI builds use the same
