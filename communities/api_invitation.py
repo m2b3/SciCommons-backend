@@ -291,17 +291,17 @@ def send_invitations_to_unregistered_users(
 
             for email in valid_emails:
                 try:
-                    signed_email = signer.sign(email)
                     invitation = Invitation.objects.create(
                         community=community, email=email, status=Invitation.PENDING
                     )
+                    token = signer.sign(f"{invitation.id}:{email}")
                     template_context["referral_link"] = (
-                        f"{settings.FRONTEND_URL}/community/{community_id}/invitations/unregistered/{invitation.id}/{signed_email}"
+                        f"{settings.FRONTEND_URL}/community/{community_id}/invitations/unregistered/{invitation.id}/{token}"
                     )
                     # message = (
                     #     f"{payload.body} \n Your referral link: "
                     #     f"{settings.FRONTEND_URL}/community/{community_id}/"
-                    #     f"invitations/unregistered/{invitation.id}/{signed_email}"
+                    #     f"invitations/unregistered/{invitation.id}/{token}"
                     # )
                     # send_email_task.delay(
                     #     subject=payload.subject,
@@ -341,7 +341,7 @@ def respond_to_email_invitation(
         signer = TimestampSigner()
 
         try:
-            email = signer.unsign(token, max_age=345600)  # 4 days in seconds
+            value = signer.unsign(token, max_age=345600)  # 4 days in seconds
         except SignatureExpired:
             return 400, {"message": "Token expired. Please request a new invitation."}
         except BadSignature:
@@ -351,17 +351,21 @@ def respond_to_email_invitation(
             return 500, {"message": "Error verifying token. Please try again."}
 
         try:
-            # Retrieve the invitation
-            invitation = Invitation.objects.filter(
-                email=email, status=Invitation.PENDING
-            ).first()
+            # Retrieve the invitation the link was sent for
+            invitation_id, _, email = value.partition(":")
+            if not invitation_id.isdigit():
+                # Links sent before the token included the invitation ID
+                email = value
+                invitations = Invitation.objects.filter(email=email)
+            else:
+                invitations = Invitation.objects.filter(pk=invitation_id, email=email)
+
+            invitation = invitations.filter(status=Invitation.PENDING).first()
 
             if not invitation:
-                processed_invitation = (
-                    Invitation.objects.filter(email=email)
-                    .exclude(status=Invitation.PENDING)
-                    .first()
-                )
+                processed_invitation = invitations.exclude(
+                    status=Invitation.PENDING
+                ).first()
 
                 if processed_invitation:
                     return 400, {
