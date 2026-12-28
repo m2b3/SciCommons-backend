@@ -160,9 +160,7 @@ def respond_to_invitation(
             if payload.action == "accept":
                 invitation.status = Invitation.ACCEPTED
                 try:
-                    Membership.objects.create(
-                        user=request.auth, community=invitation.community
-                    )
+                    Membership.objects.get_or_create(user=request.auth, community=invitation.community)
                 except Exception as e:
                     logger.error(f"Error creating membership: {e}")
                     return 500, {
@@ -392,7 +390,7 @@ def respond_to_email_invitation(
             if payload.action == "accept":
                 try:
                     invitation.status = Invitation.ACCEPTED
-                    Membership.objects.create(user=user, community=invitation.community)
+                    Membership.objects.get_or_create(user=user, community=invitation.community)
                     response_message = (
                         "Invitation accepted and membership registered successfully."
                     )

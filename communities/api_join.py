@@ -5,7 +5,7 @@ from django.utils import timezone
 from ninja import Router
 from ninja.responses import codes_4xx, codes_5xx
 
-from communities.models import Community, JoinRequest
+from communities.models import Community, JoinRequest, Membership
 from communities.schemas import JoinRequestSchema, Message
 from myapp.services.notifications import (
     NotificationCategory,
@@ -105,7 +105,7 @@ def join_community(request, community_id: int):
                 and not community.requires_admin_approval
             ):
                 try:
-                    community.members.add(user)
+                    Membership.objects.get_or_create(user=user, community=community)
                 except Exception as e:
                     logger.error(f"Error adding you to the community: {e}")
                     return 500, {
@@ -194,7 +194,7 @@ def manage_join_request(
                     }
 
                 try:
-                    community.members.add(join_request.user)
+                    Membership.objects.get_or_create(user=join_request.user, community=community)
                 except Exception as e:
                     logger.error(f"Error adding user to community: {e}")
                     return 500, {

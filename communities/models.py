@@ -98,6 +98,11 @@ class Membership(models.Model):
     community = models.ForeignKey(Community, on_delete=models.CASCADE)
     joined_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "community"], name="unique_community_membership"),
+        ]
+
 
 class Invitation(models.Model):
     ACCEPTED = "accepted"
